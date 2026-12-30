@@ -269,7 +269,7 @@ void op_fftw_mpi_cleanup()
     fftw_mpi_cleanup();
 }
 
-void op_mpi_write_vtk(const std::string Filename, std::stringstream& buffer,
+/*void op_mpi_write_vtk(const std::string Filename, std::stringstream& buffer,
     std::stringstream& hbuffer,
     std::stringstream& tbuffer)
 {
@@ -316,6 +316,118 @@ void op_mpi_write_vtk(const std::string Filename, std::stringstream& buffer,
         MPI_File_write_at(fh, myoffset, taildata, tmp.size(), MPI_CHAR, &status);
     }
     MPI_File_close(&fh);
+}*/
+
+
+// Daniel Duke updated the op_mpi_write_vtk function due to some MacOS issues.
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <vector>
+#include <atomic>
+#include <unistd.h>
+
+void op_mpi_write_vtk(const std::string Filename, std::stringstream& buffer,
+    std::stringstream& hbuffer,
+    std::stringstream& tbuffer)
+{
+    const std::string headStr = hbuffer.str();
+    const std::string bodyStr = buffer.str();
+    const std::string tailStr = tbuffer.str();
+
+    const unsigned long long bodySize = static_cast<unsigned long long>(bodyStr.size());
+    std::vector<unsigned long long> sizes;
+    if (MPI_RANK == 0)
+    {
+        sizes.resize(static_cast<std::size_t>(MPI_SIZE), 0ULL);
+    }
+
+    MPI_Gather(&bodySize, 1, MPI_UNSIGNED_LONG_LONG,
+               MPI_RANK == 0 ? sizes.data() : nullptr,
+               1, MPI_UNSIGNED_LONG_LONG, 0, MPI_COMM_WORLD);
+
+    // Send each rank's body chunk to rank 0 in deterministic rank order.
+    constexpr int kTagBody = 4101;
+    if (MPI_RANK != 0)
+    {
+        if (!bodyStr.empty())
+        {
+            MPI_Send(bodyStr.data(), static_cast<int>(bodyStr.size()),
+                     MPI_CHAR, 0, kTagBody, MPI_COMM_WORLD);
+        }
+        //return;
+    }
+
+    if (MPI_RANK == 0)
+    {
+        static std::atomic<unsigned long long> writeSeq{0};
+        const unsigned long long seq = writeSeq.fetch_add(1, std::memory_order_relaxed);
+
+        const std::filesystem::path outPath(Filename);
+        const std::filesystem::path tmpPath(
+            Filename + ".tmp." + std::to_string(::getpid()) + "." + std::to_string(seq));
+
+        std::error_code dirEc;
+        if (outPath.has_parent_path())
+        {
+            std::filesystem::create_directories(outPath.parent_path(), dirEc);
+        }
+
+        std::ofstream out(tmpPath, std::ios::binary | std::ios::trunc);
+        if (!out)
+        {
+            std::cerr << "[MPI_RANK 0] Failed to open \"" << tmpPath << "\" for writing\n";
+            MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+        }
+
+        out.write(headStr.data(), static_cast<std::streamsize>(headStr.size()));
+        out.write(bodyStr.data(), static_cast<std::streamsize>(bodyStr.size()));
+
+        for (int r = 1; r < MPI_SIZE; ++r)
+        {
+            const std::size_t chunkSize = static_cast<std::size_t>(sizes[static_cast<std::size_t>(r)]);
+            if (chunkSize == 0)
+            {
+                continue;
+            }
+            std::vector<char> chunk(chunkSize);
+            MPI_Status status{};
+            MPI_Recv(chunk.data(), static_cast<int>(chunkSize), MPI_CHAR,
+                     r, kTagBody, MPI_COMM_WORLD, &status);
+            out.write(chunk.data(), static_cast<std::streamsize>(chunkSize));
+        }
+
+        out.write(tailStr.data(), static_cast<std::streamsize>(tailStr.size()));
+        out.flush();
+        out.close();
+
+        std::error_code existsEc;
+        const bool tmpExists = std::filesystem::exists(tmpPath, existsEc);
+        if (!out.good() || !tmpExists)
+        {
+            std::cerr << "[MPI_RANK 0] Missing or bad temp file \"" << tmpPath
+                      << "\" (exists=" << tmpExists
+                      << ", existsEc=" << existsEc.message() << ")\n";
+            MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+        }
+
+        std::error_code renameEc;
+        std::filesystem::rename(tmpPath, outPath, renameEc);
+        if (renameEc)
+        {
+            std::error_code cwdEc;
+            const auto cwd = std::filesystem::current_path(cwdEc);
+            std::cerr << "[MPI_RANK 0] rename failed \"" << tmpPath << "\" -> \"" << Filename
+                      << "\" (cwd=\"" << cwd.string() << "\""
+                      << ", code=" << renameEc.value()
+                      << ", cat=" << renameEc.category().name()
+                      << "): " << renameEc.message() << "\n";
+            std::filesystem::remove(tmpPath, cwdEc);
+            MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+        }
+    }
+
+    MPI_Barrier(MPI_COMM_WORLD);
 }
 
 void op_mpi_write_data(const std::string Filename, std::vector<std::string> buffer, int Size_X, int Size_Y, int Size_Z)

@@ -67,7 +67,12 @@ class OP_EXPORTS TimeInfo
 #ifdef _OPENMP
         return omp_get_wtime();
 #else
-        return clock()/CLOCKS_PER_SEC;
+        //return clock()/CLOCKS_PER_SEC; // Ok for Linux perhaps
+        
+        // MacOS:
+        using clock = std::chrono::steady_clock;
+        static const auto t0 = clock::now();
+        return std::chrono::duration<double>(clock::now() - t0).count();
 #endif
     }
 

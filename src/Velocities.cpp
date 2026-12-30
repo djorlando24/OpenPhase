@@ -127,7 +127,7 @@ void Velocities::PrescribePhaseVelocities(PhaseField& Phi)
     OMP_PARALLEL_STORAGE_LOOP_END
 }
 
-void Velocities::CalculateAverage(const PhaseField& Phi)
+/*void Velocities::CalculateAverage(const PhaseField& Phi)
 {
     OMP_PARALLEL_STORAGE_LOOP_BEGIN(i,j,k,Average,Average.Bcells(),)
     {
@@ -149,6 +149,44 @@ void Velocities::CalculateAverage(const PhaseField& Phi)
         else
         {
             size_t pInd = Phi.FieldsProperties[Phi.Fields(i,j,k).front().index].Phase;
+            Average(i,j,k) = Phase(i,j,k,{pInd});
+        }
+    }
+    OMP_PARALLEL_STORAGE_LOOP_END
+}*/
+
+void Velocities::CalculateAverage(const PhaseField& Phi)
+{
+    OMP_PARALLEL_STORAGE_LOOP_BEGIN(i,j,k,Average,Average.Bcells(),)
+    {
+        Average(i,j,k).set_to_zero();
+
+        const auto& fields = Phi.Fields(i,j,k);
+        if (fields.size() == 0)
+        {
+            continue;
+        }
+
+        if (fields.interface())
+        {
+            double locDensity = 0.0;
+            dVector3 locMomentumDensity = {0.0, 0.0, 0.0};
+            for (auto alpha = fields.cbegin(); alpha != fields.cend(); ++alpha)
+            {
+                const size_t locPindex = Phi.FieldsProperties[alpha->index].Phase;
+                const double weight = Phi.FieldsProperties[alpha->index].Density * alpha->value;
+                locDensity += weight;
+                locMomentumDensity += Phase(i,j,k,{locPindex}) * weight;
+            }
+
+            if (std::fabs(locDensity) > std::numeric_limits<double>::epsilon())
+            {
+                Average(i,j,k) += locMomentumDensity / locDensity;
+            }
+        }
+        else
+        {
+            const size_t pInd = Phi.FieldsProperties[fields.front().index].Phase;
             Average(i,j,k) = Phase(i,j,k,{pInd});
         }
     }

@@ -33,6 +33,14 @@ double CalculatePhaseMass(PhaseField& Phase, size_t pIdx);
 
 int main(int argc, char *argv[])
 {
+    
+#ifdef MPI_PARALLEL
+    int provided = 0;
+    OP_MPI_Init_thread(&argc, &argv, OP_MPI_THREAD_FUNNELED, &provided);
+    OP_MPI_Comm_rank(OP_MPI_COMM_WORLD, &MPI_RANK);
+    OP_MPI_Comm_size(OP_MPI_COMM_WORLD, &MPI_SIZE);
+    {
+#endif
 
     // Detects floating point errors on Linux machines
     //feenableexcept(FE_INEXACT);  // NOTE: THIS DETECTS ROUNDING ERRORS
@@ -85,7 +93,9 @@ int main(int argc, char *argv[])
         inpF.close();
         int moduleLocation = FileInterface::FindModuleLocation(inp, "Initialization");
         const double LiquidRadius = FileInterface::ReadParameterD(inp, moduleLocation, "dLiquidRadius")/OPSettings.Grid.dx;
-
+        
+        LB.SetTimeStep(RTC.dt); // fix DD
+        
         // Initialize vapor phase
         LB.InitializeSingle();
         size_t FluidGrainIdx = Initializations::Single(Phi, FluidPhaseIdx, BC);
@@ -93,7 +103,7 @@ int main(int argc, char *argv[])
 
         // Initialize liquid sphere
         const std::array<double,3> sphere_pos = {Nx/2,Ny/5+19,Nz/2};
-        LB.InitializeSphere(LiquidRadius, sphere_pos , &LB.LiquidDensity[0]);
+        LB.InitializeSphere(LiquidRadius, sphere_pos , &LB.LiquidDensity[FluidPhaseIdx]);
 
         // Initialize solid substrate
         size_t SolidGrainIdx = Initializations::Rectangular(Phi, FePhaseIdx, Nx+iWidth,Ny/5+iWidth,Nz+iWidth, Nx/2,Ny/10,Nz/2, BC);
@@ -101,22 +111,22 @@ int main(int argc, char *argv[])
         LB.FinalizeInitialiation(Phi, Vel, BC);
 
         // Initialize Nucleation in liquid
-//        for (int i = 0; i < OPSettings.Nx; i=i+5)
-//        {
-//            int nuc[OPSettings.Nx];
-//            nuc[i] = Phi.PlantGrainNucleus(CuPhaseIdx, i, Ny/5+iWidth, Nz/2);
-//        }
-         //size_t nuc = Phi.PlantGrainNucleus(CuPhaseIdx, Nx/2, Ny/5+iWidth, Nz/2);
-//       size_t nuc1 = Phi.PlantGrainNucleus(CuPhaseIdx, Nx/2+3, Ny/5+5, Nz/2);
-//       size_t nuc2 = Phi.PlantGrainNucleus(CuPhaseIdx, Nx/2-3, Ny/5+5, Nz/2);
-//       size_t nuc3 = Phi.PlantGrainNucleus(CuPhaseIdx, Nx/2+5, Ny/5+5, Nz/2);
-//       size_t nuc4 = Phi.PlantGrainNucleus(CuPhaseIdx, Nx/2-5, Ny/5+5, Nz/2);
-//         size_t nuc = Initializations::Sphere(Phi, CuPhaseIdx, 0.5, Nx/2, Ny/5+1, Nz/2, BC, OPSettings);
-//         Phi.FieldsProperties[nuc].Density = L12Density;
-//       Phi.FieldsProperties[nuc1].Density = L12Density;
-//       Phi.FieldsProperties[nuc2].Density = L12Density;
-//       Phi.FieldsProperties[nuc3].Density = L12Density;
-//       Phi.FieldsProperties[nuc4].Density = L12Density;
+        /*for (int i = 0; i < OPSettings.Grid.Nx; i=i+5)
+        {
+            int nuc[OPSettings.Grid.Nx];
+            nuc[i] = Phi.PlantGrainNucleus(CuPhaseIdx, i, Ny/5+iWidth, Nz/2);
+        }
+        size_t nuc = Phi.PlantGrainNucleus(CuPhaseIdx, Nx/2, Ny/5+iWidth, Nz/2);
+        size_t nuc1 = Phi.PlantGrainNucleus(CuPhaseIdx, Nx/2+3, Ny/5+5, Nz/2);
+        size_t nuc2 = Phi.PlantGrainNucleus(CuPhaseIdx, Nx/2-3, Ny/5+5, Nz/2);
+        size_t nuc3 = Phi.PlantGrainNucleus(CuPhaseIdx, Nx/2+5, Ny/5+5, Nz/2);
+        size_t nuc4 = Phi.PlantGrainNucleus(CuPhaseIdx, Nx/2-5, Ny/5+5, Nz/2);
+        //size_t nuc = Initializations::Sphere(Phi, CuPhaseIdx, 0.5, Nx/2, Ny/5+1, Nz/2, BC, OPSettings);
+        Phi.FieldsProperties[nuc].Density = LB.LiquidDensity[CuPhaseIdx];
+        Phi.FieldsProperties[nuc1].Density = LB.LiquidDensity[CuPhaseIdx];
+        Phi.FieldsProperties[nuc2].Density = LB.LiquidDensity[CuPhaseIdx];
+        Phi.FieldsProperties[nuc3].Density = LB.LiquidDensity[CuPhaseIdx];
+        Phi.FieldsProperties[nuc4].Density = LB.LiquidDensity[CuPhaseIdx];*/
 
         //Cx.SetInitialMoleFractions(Phi,1);
         Tx.SetInitial(BC);
@@ -177,7 +187,7 @@ int main(int argc, char *argv[])
             std::cout << "Mximum and Minimum Temperatures "<< std::endl;
             std::cout << "Tmax: "<< Tx.Tmax << std::endl;
             std::cout << "Tmin: "<< Tx.Tmin << std::endl;
-            Timer.PrintWallClockSummary();
+            //Timer.PrintWallClockSummary();
         }
 
         Timer.SetStart();
@@ -221,7 +231,16 @@ int main(int argc, char *argv[])
         Timer.SetTimeStamp("LB.EnforceTotalMassConservation");
         Phi.MergeIncrements(BC, RTC.dt);
         Timer.SetTimeStamp("Merge Phase Fields");
+        
+        if(RTC.WriteToScreen())
+            Timer.PrintWallClockSummary();
     }
+        
+#ifdef MPI_PARALLEL
+    }
+    OP_MPI_Finalize();
+#endif
+
     return 0;
 }
 

@@ -15,7 +15,7 @@ $dt            Initial Time Step                          : 1.00e-6
 $Restrt        Restart switch (Yes/No)                    : No
 $tStart        Start at time step                         : 70000
 
-$nOMP          Number of OpenMP Threads                   : 10
+$nOMP          Number of OpenMP Threads                   : 4
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 @GridParameters
@@ -40,7 +40,7 @@ $State_0       Aggregate state of phase 0                 : LIQUID
 $State_1       Aggregate state of phase 1                 : SOLID
 $State_2       Aggregate state of phase 2                 : SOLID
 
-$Density_0     Equilibrium Density of FulidPhase          : 1.0
+$Density_0     Equilibrium Density of FluidPhase          : 1.0
 $Density_1     Equilibrium Density of Cu                  : 8960.0
 $Density_2     Equilibrium Density of Fe                  : 7874.0
 
@@ -74,18 +74,18 @@ $NU[0]         Kinematic viscosity [m^2/s]                : 5.20e-7
 $dRho          Reference Density [Kg/m^3](liquid Cu-discretized ) : 4103.8
 
 $BENZI         Liquid vapor phase s.eparation              : Yes
-$GB[0][0]      Phase separation force constant [Kg/m^3]   : -20519
-$Wetting[0][0] Wetting of Phase 0 [Kg/m^3]                : 0
-$Wetting[0][1] Wetting of Phase 1 [Kg/m^3]                : 5500.0
-$Wetting[0][2] Wetting of Phase 2 [Kg/m^3]                : 4874.0
+$GB_0_0      Phase separation force constant [Kg/m^3]   : -20519
+$Wetting_0_0 Wetting of Phase 0 [Kg/m^3]                : 0
+$Wetting_0_1 Wetting of Phase 1 [Kg/m^3]                : 5500.0
+$Wetting_0_2 Wetting of Phase 2 [Kg/m^3]                : 4874.0
 
 $BOUNCEBACK    Calculate bounce back force                : Yes
 $DRAG          Calculate drag force                       : No
 
 $GRAVITY       Calculate gravitational force              : Yes
-$G0[0]         Gravitational acceleration [m/s^2]         : 0.0
-$G0[1]         Gravitational acceleration [m/s^2]         : -9.8
-$G0[2]         Gravitational acceleration [m/s^2]         : 0.0
+$G0_0         Gravitational acceleration [m/s^2]         : 0.0
+$G0_1         Gravitational acceleration [m/s^2]         : -9.8
+$G0_2         Gravitational acceleration [m/s^2]         : 0.0
 $DRHODC[0]                                                : 0.0
 
 $SOLIDSOLID    Calculate Solid-Solid interaction          : No
@@ -145,8 +145,6 @@ $Mu_1_1             Interface mobility         : 1.0e-15
 $Mu_1_2             Interface mobility         : 1.0e-22
 $Mu_0_2             Interface mobility 0-2     : 1e-12
 $Mu_2_2             Interface mobility 2-2     : 1e-26
-
-
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 @Temperature
