@@ -83,7 +83,7 @@ ifneq ($(findstring mpi-parallel, $(SETTINGS)),)
     OBJCLOSEDDIR = /objmpi_closed
     LIBPHASE := $(LIBPHASE)MPI
     LIBPHASE_CLOSED := $(LIBPHASE_CLOSED)MPI
-	LIBOPMPI  = -lmpi_wrapper
+	LIBOPMPI  =  -I$(DEPTH)/mpi_wrapper -lmpi_wrapper
     STDLIBS  := -L$(DEPTH)/lib $(LIBOPMPI) -lfftw3_mpi $(STDLIBS)
     CXXFLAGS += -DMPI_PARALLEL
     INCLUDES := -I$(DEPTH)/mpi_wrapper $(INCLUDES)

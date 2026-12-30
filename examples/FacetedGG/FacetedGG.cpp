@@ -43,9 +43,9 @@ int main(int argc, char *argv[])
 {
 #ifdef MPI_PARALLEL
     int provided = 0;
-    MPI_Init_thread(&argc, &argv, MPI_THREAD_FUNNELED, &provided);
-    MPI_Comm_rank(MPI_COMM_WORLD, &MPI_RANK);
-    MPI_Comm_size(MPI_COMM_WORLD, &MPI_SIZE);
+    OP_MPI_Init_thread(&argc, &argv, OP_MPI_THREAD_FUNNELED, &provided);
+    OP_MPI_Comm_rank(OP_MPI_COMM_WORLD, &MPI_RANK);
+    OP_MPI_Comm_size(OP_MPI_COMM_WORLD, &MPI_SIZE);
 #endif
 
     Settings                    OPSettings;
@@ -102,7 +102,8 @@ int main(int argc, char *argv[])
         }
     }
 #ifdef MPI_PARALLEL
-    MPI_Finalize ();
+    OP_MPI_Finalize ();
 #endif
     return 0;
 }
+
