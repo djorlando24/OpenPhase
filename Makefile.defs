@@ -36,6 +36,7 @@ INCLUDES = -I$(DEPTH)/include
 INCLUDES += -I$(DEPTH)/external
 EXTERNAL_INCLUDES  = -I$(DEPTH)/external
 EXTERNAL_INCLUDES += -I$(DEPTH)/external/WinBase64
+
 EXTERNAL_LIBS  = $(DEPTH)/external/miniz.o
 EXTERNAL_LIBS += $(DEPTH)/external/WinBase64/libbase64.o
 
