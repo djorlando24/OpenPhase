@@ -184,10 +184,15 @@ int main(int argc, char *argv[])
             Phi.PrintVolumeFractions();
             //Tx.PrintPointStatistics(OPSettings.Nx/2, 0,0);
             //Tx.PrintPointStatistics(OPSettings.Nx/2, 0,OPSettings.Ny-1);
-            std::cout << "Mximum and Minimum Temperatures "<< std::endl;
-            std::cout << "Tmax: "<< Tx.Tmax << std::endl;
-            std::cout << "Tmin: "<< Tx.Tmin << std::endl;
-            //Timer.PrintWallClockSummary();
+            
+            #ifdef MPI_PARALLEL
+            if (MPI_RANK == 0)
+            #endif
+            {
+                std::cout << "Maximum and Minimum Temperatures "<< std::endl;
+                std::cout << "Tmax: "<< Tx.Tmax << std::endl;
+                std::cout << "Tmin: "<< Tx.Tmin << std::endl;
+            }
         }
 
         Timer.SetStart();

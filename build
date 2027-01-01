@@ -2,16 +2,16 @@
 
 # macOS (OpenMPI)
 if [[ $(uname) == "Darwin" ]]; then
-    make SETTINGS="mpi-parallel,no-openmp" -j
-    make SETTINGS="mpi-parallel,no-openmp" -j benchmarks
-    make SETTINGS="mpi-parallel,no-openmp" -j examples
+    make SETTINGS="mpi-parallel,no-openmp,academic" -j
+    make SETTINGS="mpi-parallel,no-openmp,academic" -j benchmarks
+    make SETTINGS="mpi-parallel,no-openmp,academic" -j examples
     exit 0
 fi
 
 # Linux (Hybrid OpenMPI+OpenMP)
 if [[ $(uname) == "Linux" ]]; then
-    make SETTINGS="mpi-parallel" -j
-    make SETTINGS="mpi-parallel" -j benchmarks
-    make SETTINGS="mpi-parallel" -j examples
+    make SETTINGS="mpi-parallel,academic" -j
+    make SETTINGS="mpi-parallel,academic" -j benchmarks
+    make SETTINGS="mpi-parallel,academic" -j examples
     exit 0
 fi

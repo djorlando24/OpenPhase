@@ -1,1 +1,1 @@
-make SETTINGS="mpi-parallel,no-openmp,debug"
+make SETTINGS="mpi-parallel,no-openmp"
