@@ -2341,8 +2341,12 @@ void Initializations::VoronoiTessellation(PhaseField& Phase,
 
     ConsoleOutput::WriteSimple("Creating coordination shells...");
 
-    size_t NpointsTotal = TotalNx*TotalNy*TotalNz;
-    size_t NpointsRun = 0;
+    //size_t NpointsTotal = TotalNx*TotalNy*TotalNz;
+    //size_t NpointsRun = 0;
+    
+    size_t NpointsTotal = static_cast<size_t>(TotalNx) * TotalNy * TotalNz;
+    size_t localPointsRun = 0;
+    size_t globalPointsRun = 0;
 
     vector<iVector3> CoordinationShells;
 
@@ -2394,17 +2398,17 @@ void Initializations::VoronoiTessellation(PhaseField& Phase,
                    Phase.Fields(x,y,z).size() == 0)
                 {
                     Phase.Fields(x,y,z).set_value(n, 1.0);
-                    NpointsRun ++;
+                    localPointsRun++;
                 }
             }
+            globalPointsRun = localPointsRun;
 #ifdef MPI_PARALLEL
-            OP_MPI_Allreduce(OP_MPI_IN_PLACE, &NpointsRun, 1, OP_MPI_UNSIGNED_LONG, OP_MPI_SUM, OP_MPI_COMM_WORLD);
+            OP_MPI_Allreduce(OP_MPI_IN_PLACE, &globalPointsRun, 1, OP_MPI_UNSIGNED_LONG, OP_MPI_SUM, OP_MPI_COMM_WORLD);
 #endif
-            ConsoleOutput::AdvanceProgressIndicator(0,NpointsTotal,NpointsRun, position);
-
-            if(NpointsRun == NpointsTotal) break;
+            ConsoleOutput::AdvanceProgressIndicator(0, NpointsTotal, globalPointsRun, position);
+            if (globalPointsRun >= NpointsTotal) break;
         }
-        if(NpointsRun == NpointsTotal) break;
+        if (globalPointsRun >= NpointsTotal) break;
     }
     ConsoleOutput::EndProgressIndicator();
 

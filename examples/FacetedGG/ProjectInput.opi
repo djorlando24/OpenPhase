@@ -6,7 +6,7 @@ Standard Open Phase Input File
 $SimTtl   Simulation Title                          : Normal grain growth
 $nSteps   Number of Time Steps                      : 100000
 $FTime    Output to disk every (tSteps)             : 1000
-$STime    Output to screen every (tSteps)           : 100
+$STime    Output to screen every (tSteps)           : 5
 $LUnits   Units of length                           : m
 $TUnits   Units of time                             : s
 $MUnits   Units of mass                             : kg

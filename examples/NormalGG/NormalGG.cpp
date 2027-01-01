@@ -70,7 +70,7 @@ int main(int argc, char *argv[])
     size_t GrainsPhase = 0;
     Initializations::VoronoiTessellation(Phi, BC, number_of_grains, GrainsPhase);
 
-    std::cout << "Entering the Time Loop!!!" << std::endl;
+    if (MPI_RANK==0) std::cout << "Entering the Time Loop!!!" << std::endl;
     for(RTC.tStep = RTC.tStart; RTC.tStep <= RTC.nSteps; RTC.IncrementTimeStep())
     {
         Timer.SetStart();
