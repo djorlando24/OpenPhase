@@ -44,6 +44,12 @@ CONDA_PREFIX ?= $(shell printf '%s' "$$CONDA_PREFIX")
 CONDA_INCLUDE_DIR = $(CONDA_PREFIX)/include
 CONDA_LIB_DIR = $(CONDA_PREFIX)/lib
 
+ifeq ($(UNAME_S),Darwin)
+	SONAME_FLAG ?= -Wl,-install_name,@rpath/$(LIBNAME)
+else
+	SONAME_FLAG ?= -Wl,-soname=$(LIBNAME)
+endif
+
 ifneq ($(wildcard $(CONDA_INCLUDE_DIR)/fftw3.h),)
     INCLUDES += -I$(CONDA_INCLUDE_DIR)
 endif

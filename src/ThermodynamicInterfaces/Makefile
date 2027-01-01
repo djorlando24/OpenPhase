@@ -56,7 +56,7 @@ $(LIB): $(OBJS)
 	ar $(AROPTIONS) $(LIB) $(OBJS)
 else
 $(LIB): $(OBJS) $(SUBDIRS)
-	$(CXX) $(SOOPTIONS) -Wl,-soname=$(LIBNAME) -o $(LIB) $(OFILES) $(STDLIBS)
+	$(CXX) $(SOOPTIONS) $(SONAME_FLAG) -o $(LIB) $(OFILES) $(STDLIBS)
 endif
 
 $(OBJDIR)/%.o: %.cpp Makefile
