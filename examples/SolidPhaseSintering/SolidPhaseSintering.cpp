@@ -64,7 +64,6 @@ int main(int argc, char *argv[])
     OP_MPI_Init_thread(&argc, &argv, OP_MPI_THREAD_SINGLE, &provided);
     OP_MPI_Comm_rank(OP_MPI_COMM_WORLD, &MPI_RANK);
     OP_MPI_Comm_size(OP_MPI_COMM_WORLD, &MPI_SIZE);
-    std::cout << "MPI_RANK: " << MPI_RANK << "/" << MPI_SIZE << "\n";
 #endif
 
     std::string InputFileName = op::DefaultInputFileName;
@@ -95,6 +94,7 @@ int main(int argc, char *argv[])
 
     if (RTC.RestartPossible()) // Restart Simulation
     {
+        //std::cout << "Restart" << std::endl;
         Phase.Read(OPSettings, BC, -1);
         Temp.SetInitial(BC);//Temp.Read(OPSettings, BC, -1); TODO 
         if (RTC.tStart != 0) GPS.Read(BC, Phase, omega);
@@ -106,9 +106,11 @@ int main(int argc, char *argv[])
         double RelativeDensity, MeanRadius, StdRadius;
         long SizeX, SizeY, SizeZ;
         size_t RandomSeed;
+        //std::cout << "ReadInitializationInuptParameters" << std::endl;
         ReadInitializationInuptParameters(OPSettings, InputFileName,
                 RelativeDensity,MeanRadius, StdRadius, SizeX, SizeY, SizeZ,
                 RandomSeed);
+        
         auto SolidPhaseIndex = [](double i, double j, double k)
         {
             return 1.0;
@@ -120,13 +122,17 @@ int main(int argc, char *argv[])
             //return idx;
         };
 
+        //std::cout << "op::Initializations::RectangularGreenBody" << std::endl;
         op::Initializations::RectangularGreenBody(Phase, BC, OPSettings, SolidPhaseIndex,
                 0, SizeX, SizeY, SizeZ, MeanRadius, StdRadius,
                 RandomSeed, RelativeDensity);
+        //std::cout << "Temp.SetInitial" << std::endl;
         Temp.SetInitial(BC);
+        //std::cout << "GPS.SetInitial" << std::endl;
         GPS.SetInitial(Phase, omega, BC);
     }
 
+    std::cout << "Start time loop..." << MPI_RANK << std::endl;
     for(RTC.tStep = RTC.tStart; RTC.tStep <= RTC.nSteps; RTC.IncrementTimeStep())
     {
         if (RTC.WriteToScreen())

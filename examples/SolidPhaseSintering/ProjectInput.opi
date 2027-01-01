@@ -8,7 +8,7 @@ $SimTtl     Simulation Title                       : SolidPhaseSintering
 $nSteps     Number of Time Steps                   : 100000
 $tRstrt     Restart output every (tSteps)          : 1000
 $FTime      Output to disk every (tSteps)          : 100
-$STime      Output to screen every (tSteps)        : 10
+$STime      Output to screen every (tSteps)        : 1
 $dt         Initial Time Step                      : 2.40e-2
 
 $Restrt                                            : No

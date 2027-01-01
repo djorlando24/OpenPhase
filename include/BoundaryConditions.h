@@ -1998,6 +1998,9 @@ inline void BoundaryConditions::Communicate([[maybe_unused]] A& storage) const
     void* request_rright = create_request();
     void* request_rright_size = create_request();
 
+    OP_MPI_Comm_rank(OP_MPI_COMM_WORLD, &MPI_RANK); // get MPI_RANK
+    OP_MPI_Comm_size(OP_MPI_COMM_WORLD, &MPI_SIZE); // get MPI_SIZE
+    
     int sleft_size;
     int sright_size;
     const int RightProcess = (((MPI_RANK+1)%MPI_SIZE)+MPI_SIZE)%MPI_SIZE;
