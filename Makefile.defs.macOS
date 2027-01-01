@@ -51,12 +51,12 @@ else
 	SONAME_FLAG ?= -Wl,-soname=$(LIBNAME)
 endif
 
-ifneq ($(wildcard $(CONDA_INCLUDE_DIR)/fftw3.h),)
-    INCLUDES += -I$(CONDA_INCLUDE_DIR)
-endif
-
 ifneq ($(CXX),)
     CXX = g++
+endif
+
+ifneq ($(wildcard $(CONDA_INCLUDE_DIR)/fftw3.h),)
+    INCLUDES += -I$(CONDA_INCLUDE_DIR)
 endif
 
 CXXFLAGS = -fopenmp -Wall -Wextra -Wno-unused-parameter -std=c++17 -fPIC -I/opt/homebrew/include
@@ -87,17 +87,20 @@ ifneq ($(findstring H5, $(SETTINGS)),)
     RUNPATH  += -Wl,-rpath,'$$ORIGIN/$(DEPTH)/hdf5/hdf5/lib'
 endif
 ifneq ($(findstring mpi-parallel, $(SETTINGS)),)
+    CXX = mpicxx
     OBJDIR    = /objmpi
     OBJCLOSEDDIR = /objmpi_closed
     LIBPHASE := $(LIBPHASE)MPI
     LIBPHASE_CLOSED := $(LIBPHASE_CLOSED)MPI
+    MPI_CFLAGS := $(shell mpicxx --showme:compile)
+    MPI_LDFLAGS := $(shell mpicxx --showme:link)
 	LIBOPMPI  =  -I$(DEPTH)/mpi_wrapper -lmpi_wrapper
     STDLIBS  := -L$(DEPTH)/lib $(LIBOPMPI) -lfftw3_mpi $(STDLIBS)
     CXXFLAGS += -DMPI_PARALLEL
     INCLUDES := -I$(DEPTH)/mpi_wrapper $(INCLUDES)
 endif
 ifneq ($(findstring gpu, $(SETTINGS)),)
-    CXX       = clang++
+    #CXX       = clang++
     CXXFLAGS += -DGPU
     OBJDIR    = /objgpu
     LIBPHASE := $(LIBPHASE)GPU

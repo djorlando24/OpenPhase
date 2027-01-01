@@ -142,7 +142,12 @@ void op_fftw_mpi_cleanup();
 void op_mpi_write_vtk(const std::string Filename, std::stringstream& buffer,
     std::stringstream& hbuffer,
     std::stringstream& tbuffer);
-    
+
+void op_mpi_write_vtk(const std::string Filename, std::stringstream& buffer,
+                      std::stringstream& hbuffer,
+                      std::stringstream& tbuffer,
+                      OP_MPI_Comm communicator = OP_MPI_COMM_WORLD);
+
 void op_mpi_write_data(const std::string Filename, std::vector<std::string> buffer, int Size_X, int Size_Y, int Size_Z);
 
 [[noreturn]] void abortInvalidMPI();

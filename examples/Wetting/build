@@ -1,1 +1,13 @@
-make SETTINGS="mpi-parallel,no-openmp"
+#!/bin/bash
+
+# macOS (OpenMPI)
+if [[ $(uname) == "Darwin" ]]; then
+    make SETTINGS="mpi-parallel no-openmp academic"
+    exit 0
+fi
+
+# Linux (Hybrid OpenMPI+OpenMP)
+if [[ $(uname) == "Linux" ]]; then
+    make SETTINGS="mpi-parallel academic" 
+    exit 0
+fi

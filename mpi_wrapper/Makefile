@@ -1,9 +1,15 @@
+include ../Makefile.defs
+
 UNAME_S := $(shell uname -s)
 UNAME_M := $(shell uname -m)
 
 CXX       := mpicxx
-CXXFLAGS  := -g -std=c++17 -fPIC -I../include
-LDFLAGS   := -lfftw3_mpi -lfftw3_omp -lfftw3
+CXXFLAGS  := -std=c++17 -fPIC -I../include
+ifneq ($(findstring no-openmp, $(SETTINGS)),)
+	LDFLAGS   := -lfftw3_mpi
+else
+	LDFLAGS   := -lfftw3_mpi -lfftw3_omp -lfftw3
+endif
 
 ifeq ($(UNAME_S),Darwin)
 	TARGET    := ../lib/libmpi_wrapper.dylib

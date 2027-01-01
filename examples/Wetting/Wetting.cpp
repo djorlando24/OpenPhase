@@ -42,6 +42,7 @@ int main(int argc, char *argv[])
     {
 #endif
 
+        
     // Detects floating point errors on Linux machines
     //feenableexcept(FE_INEXACT);  // NOTE: THIS DETECTS ROUNDING ERRORS
     feenableexcept(FE_DIVBYZERO);  // Devision by zero

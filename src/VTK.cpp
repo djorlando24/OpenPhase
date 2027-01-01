@@ -127,7 +127,9 @@ void VTK::Write(
     tbuffer << "</StructuredGrid> \n";
     tbuffer << "</VTKFile> \n";
 
-    op_mpi_write_vtk(Filename, buffer, hbuffer, tbuffer);
+    //std::cout << "VTK::Write MPI_SIZE=" << MPI_SIZE << " MPI_RANK=" << MPI_RANK << " <Piece Extent=\"" << OffsetX << " " << Nx-1 + OffsetX << " " << OffsetY << " " << Ny-1 + OffsetY << " " << OffsetZ << " " << Nz-1 + OffsetZ << "\">\n"; //debugging
+    
+    op_mpi_write_vtk(Filename, buffer, hbuffer, tbuffer, OP_MPI_COMM_WORLD);
 #endif
 #endif
 }
@@ -184,7 +186,9 @@ void VTK::WriteCompressed(
     tbuffer << "</StructuredGrid> \n";
     tbuffer << "</VTKFile> \n";
 
-    op_mpi_write_vtk(Filename, buffer, hbuffer, tbuffer);
+    //std::cout << "VTK:WriteCompressed MPI_RANK=" << MPI_RANK << " <Piece Extent=\"" << OffsetX << " " << Nx-1 + OffsetX << " " << OffsetY << " " << Ny-1 + OffsetY << " " << OffsetZ << " " << Nz-1 + OffsetZ << "\">\n"; //debugging
+    
+    op_mpi_write_vtk(Filename, buffer, hbuffer, tbuffer, OP_MPI_COMM_WORLD);
  #endif
 }
 
@@ -244,7 +248,9 @@ WriteDistortedCompressed(Filename,locSettings,EP,ListOfFields,precision,resoluti
     tbuffer << "</StructuredGrid> \n";
     tbuffer << "</VTKFile> \n";
 
-    op_mpi_write_vtk(Filename, buffer, hbuffer, tbuffer);
+    //std::cout << "VTK::WriteDistored MPI_RANK=" << MPI_RANK << " <Piece Extent=\"" << OffsetX << " " << Nx-1 + OffsetX << " " << OffsetY << " " << Ny-1 + OffsetY << " " << OffsetZ << " " << Nz-1 + OffsetZ << "\">\n"; //debugging
+    
+    op_mpi_write_vtk(Filename, buffer, hbuffer, tbuffer, OP_MPI_COMM_WORLD);
 #endif
 #endif
 }
@@ -302,7 +308,9 @@ void VTK::WriteDistortedCompressed(
     tbuffer << "</StructuredGrid> \n";
     tbuffer << "</VTKFile> \n";
 
-    op_mpi_write_vtk(Filename, buffer, hbuffer, tbuffer);
+    //std::cout << "VTK::WriteDistortedCompressed MPI_RANK=" << MPI_RANK << " <Piece Extent=\"" << OffsetX << " " << Nx-1 + OffsetX << " " << OffsetY << " " << Ny-1 + OffsetY << " " << OffsetZ << " " << Nz-1 + OffsetZ << "\">\n"; //debugging
+    
+    op_mpi_write_vtk(Filename, buffer, hbuffer, tbuffer, OP_MPI_COMM_WORLD);
 #endif
 }
 
