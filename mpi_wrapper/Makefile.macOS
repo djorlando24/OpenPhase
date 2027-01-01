@@ -1,0 +1,10 @@
+.PHONY: all build clean
+
+all: build
+
+build:
+	mpicxx -g -dynamiclib -std=c++17 -fPIC -Wl,-install_name,@rpath/libmpi_wrapper.dylib mpi_wrapper.cpp -o ../lib/libmpi_wrapper.dylib -I../include -I/opt/homebrew/include -L/opt/homebrew/lib -lfftw3_mpi -lfftw3_omp -lfftw3
+
+clean:
+	rm -rf ../lib/libmpi_wrapper.dylib
+
