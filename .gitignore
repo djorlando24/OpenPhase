@@ -11,3 +11,5 @@
 .clangd
 compile_commands.json
 *.dylib
+.DS_Store
+._*
