@@ -39,7 +39,7 @@ EXTERNAL_INCLUDES += -I$(DEPTH)/external/WinBase64
 EXTERNAL_INCLUDES += -I/opt/homebrew/include
 EXTERNAL_LIBS  = $(DEPTH)/external/miniz.o
 EXTERNAL_LIBS += $(DEPTH)/external/WinBase64/libbase64.o
-#EXTERNAL_LIBS += -L/opt/homebrew/lib
+
 CONDA_PREFIX ?= $(shell printf '%s' "$$CONDA_PREFIX")
 CONDA_INCLUDE_DIR = $(CONDA_PREFIX)/include
 CONDA_LIB_DIR = $(CONDA_PREFIX)/lib

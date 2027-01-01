@@ -113,4 +113,43 @@
 #define OMP_PARALLEL_STORAGE_LOOP_END \
     }\
 }
-#endif //MACROS_H
+
+// limited drop-in for feenableexcept() in macOS
+// note that it will not catch all floating point errors on arm64.
+#if defined(__APPLE__) && defined(__aarch64__)
+
+#include <cfenv>
+
+// ARM64 FPCR trap-enable bits (bits 15..8):
+//   IOE (1<<8), DZE (1<<9), OFE (1<<10), UFE (1<<11), IXE (1<<12), IDE (1<<15)
+inline int feenableexcept(int excepts) {
+    uint64_t fpcr = __builtin_arm_rsr64("fpcr");
+    const uint64_t old_fpcr = fpcr;
+
+    uint64_t mask = 0;
+    if (excepts & FE_INVALID)   mask |= (1ULL << 8);
+    if (excepts & FE_DIVBYZERO) mask |= (1ULL << 9);
+    if (excepts & FE_OVERFLOW)  mask |= (1ULL << 10);
+    if (excepts & FE_UNDERFLOW) mask |= (1ULL << 11);
+    if (excepts & FE_INEXACT)   mask |= (1ULL << 12);
+
+    fpcr |= mask;
+    //__builtin_arm_wsr64("fpcr", fpcr); //disabled this on aarch64 for now
+
+    // Return previous enabled mask mapped back to FE_* flags (best-effort)
+    int prev = 0;
+    if (old_fpcr & (1ULL << 8))  prev |= FE_INVALID;
+    if (old_fpcr & (1ULL << 9))  prev |= FE_DIVBYZERO;
+    if (old_fpcr & (1ULL << 10)) prev |= FE_OVERFLOW;
+    if (old_fpcr & (1ULL << 11)) prev |= FE_UNDERFLOW;
+    if (old_fpcr & (1ULL << 12)) prev |= FE_INEXACT;
+    return prev;
+}
+
+#ifndef HAVE_FEENABLEEXCEPT
+#define HAVE_FEENABLEEXCEPT 1
+#endif
+
+#endif // defined(__APPLE__) && defined(__aarch64__)
+
+#endif//MACROS_H

@@ -29,9 +29,13 @@
 #include "RunTimeControl.h" 
 #include "json.hpp"
 #include "BuildInfo.h"
-#ifdef __linux__
+#if defined(__linux__)
 #include <unistd.h>         // readlink
 #include <linux/limits.h>   // PATH_MAX
+#elif defined(__APPLE__)
+#include <unistd.h>
+#include <mach-o/dyld.h>    // _NSGetExecutablePath
+#include <limits.h>         // PATH_MAX
 #endif
 #include <filesystem>
 #include <string>
@@ -225,13 +229,22 @@ namespace openphase
                 s_exepath = exepath;
 		    }
 		    Program.Title = s_exepath; 
+        #elif defined(__APPLE__)
+            uint32_t size = 0;
+            _NSGetExecutablePath(nullptr, &size);
+            std::string result(size, '\0');
+            if (size > 0 && _NSGetExecutablePath(result.data(), &size) == 0)
+            {
+                result.resize(std::strlen(result.c_str()));
+                Program.Title = result;
+            }
         #else
-		    std::string result;
-		    result.resize(PATH_MAX);
-			ssize_t count = readlink("/proc/self/exe", result.data(), PATH_MAX);
-			result.resize(count);
-			Program.Title = result; 
-        #endif     
+            std::string result;
+            result.resize(PATH_MAX);
+            ssize_t count = readlink("/proc/self/exe", result.data(), PATH_MAX);
+            if (count > 0) result.resize(static_cast<size_t>(count));
+            Program.Title = result;
+        #endif
         
         #ifdef _WIN32
 		Program.OperatingSystem = "Windows";

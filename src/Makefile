@@ -52,7 +52,7 @@ ALLSRC := $(notdir $(ALLSRC))
 # Exclude entries from list above
 ALLSRC := $(filter-out $(EXCLUDE), $(ALLSRC))
 # List of object files to create
-OFILES = $(ALLSRC:%.cpp=$(OBJDIR)/%.o)
+OFILES = $(ALLSRC:%.cpp=$(OBJDIR)/%.o) ${EXTERNAL_LIBS}
 
 # pull in dependency info for *existing* .o files
 #-include $(OBJS:.o=.d)
