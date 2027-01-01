@@ -95,7 +95,7 @@ int main(int argc, char *argv[])
         int moduleLocation = FileInterface::FindModuleLocation(inp, "Initialization");
         const double LiquidRadius = FileInterface::ReadParameterD(inp, moduleLocation, "dLiquidRadius")/OPSettings.Grid.dx;
         
-        LB.SetTimeStep(RTC.dt); // fix DD
+        LB.SetTimeStep(RTC.dt);
         
         // Initialize vapor phase
         LB.InitializeSingle();
@@ -139,6 +139,8 @@ int main(int argc, char *argv[])
     double InitialTotalMass = 0.0;
 
     std::vector<double> Forces;
+        
+    // start time loop
     for(RTC.tStep = RTC.tStart; RTC.tStep <= RTC.nSteps; RTC.IncrementTimeStep())
     {
         if (RTC.WriteVTK())

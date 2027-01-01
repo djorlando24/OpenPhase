@@ -55,10 +55,10 @@ int main(int argc, char *argv[])
     {
 #endif
 
-    feenableexcept(FE_DIVBYZERO);  // Devision by zero
-    feenableexcept(FE_INVALID);    // domain error occurred
-    feenableexcept(FE_OVERFLOW);   // the result was too large
-    feenableexcept(FE_UNDERFLOW);  // the result was too small
+    //feenableexcept(FE_DIVBYZERO);  // Devision by zero
+    //feenableexcept(FE_INVALID);    // domain error occurred
+    //feenableexcept(FE_OVERFLOW);   // the result was too large
+    //feenableexcept(FE_UNDERFLOW);  // the result was too small
 
     std::string InputFile = DefaultInputFileName;
     if (argc > 1) InputFile = argv[1];
@@ -82,19 +82,21 @@ int main(int argc, char *argv[])
     int y1 = OPSettings.Grid.Ny/2;
     int z1 = OPSettings.Grid.Nz/2;
 
+    FL.SetTimeStep(RTC.dt);
+        
     if(RTC.Restart)
     {
-        std::cout << "Restart data being read!\n";
+        if (MPI_RANK == 0) std::cout << "Restart data being read!\n";
         Phi.Read(OPSettings, BC, RTC.tStart);
         Cx .Read(OPSettings, BC, RTC.tStart);
         Tx .Read(OPSettings, BC, RTC.tStart);
         FL .Read(OPSettings, BC, RTC.tStart);
         RTC.tStart += 1;
-        std::cout << "Done\n";
+        if (MPI_RANK == 0) std::cout << "Done\n";
     }
     else
     {
-        std::cout << "Set initial state\n";
+        if (MPI_RANK == 0) std::cout << "Set initial state\n";
         // Single liquid phase starting configuration
         size_t idx1 = Initializations::Single(Phi, 0, BC);
         // Adding the nucleus in the middle of the simulation domain
@@ -113,9 +115,10 @@ int main(int argc, char *argv[])
         Cx.SetInitialMoleFractions(Phi);
         Cx.SetInitialMoleFractions(Phi);
         Tx.SetInitial(BC);
-        std::cout << "Done\n";
+        //std::cout << "Done\n";
 
-        std::cout << "Write initial state to file\n";
+        
+        if (MPI_RANK == 0) std::cout << "Write initial state to VTK file\n";
         //  Output to file
         {
             Cx  .WriteVTK(OPSettings, 0);
@@ -125,6 +128,7 @@ int main(int argc, char *argv[])
         }
 
         // Write restart output
+        if (MPI_RANK == 0) std::cout << "Write restart state to Raw file\n";
         {
             Phi.Write(OPSettings, 0);
             Cx .Write(OPSettings, 0);
@@ -132,51 +136,63 @@ int main(int argc, char *argv[])
             FL .Write(OPSettings, 0);
         }
         RTC.tStart = 1;
-        std::cout << "Done\n";
+        //std::cout << "Done\n";
     }
-
-    std::cout << "Entering the Time Loop!!!\n";
+        
+    if (MPI_RANK == 0) std::cout << "Entering the Time Loop!!!\n";
     for(RTC.tStep = RTC.tStart; RTC.tStep <= RTC.nSteps; RTC.IncrementTimeStep())
     {
         Timer.SetStart();
 
+        //std::cout << "Clear Driving Force" << std::endl;
         dG.Clear();
         Timer.SetTimeStamp("Clear Driving Force");
 
+        //std::cout << "Interface properties" << std::endl;
         IP.Set(Phi, Tx, BC);
         Timer.SetTimeStamp("Interface properties");
 
+        //std::cout << "DO.CalculatePhaseFieldIncrements" << std::endl;
         DO.CalculatePhaseFieldIncrements(Phi, IP, dG);
         Timer.SetTimeStamp("DO.CalculatePhaseFieldIncrements");
 
+        //std::cout << "DF.GetDrivingForce" << std::endl;
         DF.CalculateDrivingForce(Phi, Cx, Tx, dG);
         Timer.SetTimeStamp("DF.GetDrivingForce");
 
+        //std::cout << "dG.Average" << std::endl;
         dG.Average(Phi, BC);
         Timer.SetTimeStamp("dG.Average");
 
+        //std::cout << "dG.MergePhaseFieldIncrements" << std::endl;
         dG.MergePhaseFieldIncrements(Phi, IP);
         Timer.SetTimeStamp("dG.MergePhaseFieldIncrements");
 
+        //std::cout << "Phi.NormalizeIncrements" << std::endl;
         Phi.NormalizeIncrements(BC, RTC.dt);
         Timer.SetTimeStamp("Phi.NormalizeIncrements");
 
+        //std::cout << "DF.Solve" << std::endl;
         DF.SolveDiffusion(Phi, Cx, Tx, BC, RTC.dt);
         Timer.SetTimeStamp("DF.Solve");
 
+        //std::cout << "Tx.Set" << std::endl;
         Tx.Set(BC, Phi, RTC.SimulationTime, RTC.dt);
         Timer.SetTimeStamp("Tx.Set");
 
+        //std::cout << "Phi.MergeIncrements" << std::endl;
         Phi.MergeIncrements(BC, RTC.dt);
         Timer.SetTimeStamp("Phi.MergeIncrements");
 
+        //std::cout << "FL.Solve" << std::endl;
         FL.Solve(Phi, Cx, Vel, BC);
         Timer.SetTimeStamp("FL.Solve");
-
+        
         //InteractionSolidFluid::CalculateSolidVelocities(Phi, Vel, BC, OPSettings, RTC.dt);
         //ADHR.AdvectPhaseField(Phi, Vel, BC, OPSettings.dx, RTC.dt, RTC.tStep);
         //Timer.SetTimeStamp("ADHR.AdvectPhaseField Phi");
         
+        //std::cout << "ADHR.AdvectField Cx" << std::endl;
         Cx.Advect(ADHR,Vel,Phi,BC,RTC.dt,RTC.tStep);
         //DF.CalculatePhaseConcentrations(Phi, Cx, Tx);
         Timer.SetTimeStamp("ADHR.AdvectField Cx");

@@ -102,7 +102,7 @@ $MobilityModel_1_1 Interface mobility model : Iso
 $Mu_1_1      Interface mobility             : 1.0E-3
 $Q_1_1       Activation energy              : 1.55e5
 
-$$MobilityModel_2_2 Interface mobility model : Iso
+$MobilityModel_2_2 Interface mobility model : Iso
 $Mu_2_2      Interface mobility              : 1.0E-3
 $Q_2_2       Activation energy               : 1.55e5
 
