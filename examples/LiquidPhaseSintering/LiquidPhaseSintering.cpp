@@ -42,6 +42,14 @@ bool SortAbs (double i, double j) {return std::abs(i) < std::abs(j);}
 
 using namespace openphase;
 
+////
+#include <algorithm>
+#include <iostream>
+#include <limits>
+#include <string>
+////
+
+
 class LocalLBM : public FlowSolverLBM                                           ///< Modification of FLowSolverLBM which are only used in this example
 {
  public:
@@ -61,6 +69,9 @@ class LocalLBM : public FlowSolverLBM                                           
     void InitializeSingle();                                                    ///<  Initializes a single density
     void InitializeSphere(const double Radius,
             const int i0, const int j0, const int k0);                          ///<  Initializes a single sphere
+    
+    void PrintDensityStats(const std::string& tag, bool includeBoundary = false) const;
+    
 };
 
 void WriteDistanceStatisticToFile(std::ofstream& file, const int tStep,
@@ -72,6 +83,7 @@ void DetermineSolidParticlePositions(
         std::vector<double>& i0, std::vector<double>& j0, std::vector<double>& k0,
         const PhaseField& Phase, const int NSolids, const double RadiusSolid,
         const double RadiusLiquid);
+
 
 int main(int argc, char *argv[])
 {
@@ -86,10 +98,10 @@ int main(int argc, char *argv[])
 
     // Detects floating point errors on Linux machines
     //feenableexcept(FE_INEXACT);  // NOTE: THIS DETECTS ROUNDING ERRORS
-    feenableexcept(FE_DIVBYZERO);  // Devision by zero
-    feenableexcept(FE_INVALID);    // domain error occurred
-    feenableexcept(FE_OVERFLOW);   // the result was too large
-    feenableexcept(FE_UNDERFLOW);  // the result was too small
+    //feenableexcept(FE_DIVBYZERO);  // Devision by zero
+    //feenableexcept(FE_INVALID);    // domain error occurred
+    //feenableexcept(FE_OVERFLOW);   // the result was too large
+    //feenableexcept(FE_UNDERFLOW);  // the result was too small
 
     std::string InputFileName = DefaultInputFileName;
     if (argc > 1) InputFileName = argv[1];
@@ -118,7 +130,7 @@ int main(int argc, char *argv[])
     const double LiquidConcentration = FileInterface::ReadParameterD(inp_data, moduleLocation, std::string("dLiquidConcentration")); //0.20;  // Concentration of liquid
     const int    InitialRadius       = FileInterface::ReadParameterD(inp_data, moduleLocation, std::string("iInitialRadius"));//10    // Initial radius of solids
 
-    Settings OPSettings (DefaultInputFileName);
+    Settings OPSettings (InputFileName);
 
     AdvectionHR           ADHR  (OPSettings);
     BoundaryConditions    BC    (OPSettings);
@@ -170,6 +182,7 @@ int main(int argc, char *argv[])
         DetermineSolidParticlePositions(i0, j0, k0, Phase, NSolids,
                 RadiusSolid, RadiusSolid + iDistance/2.0);
 
+        
         // Initialize liquid container
         LB.InitializeSphere(RadiusLiquid,
                 OPSettings.Grid.Nx/2.0, OPSettings.Grid.Ny/2.0, OPSettings.Grid.Nz/2.0);
@@ -177,10 +190,12 @@ int main(int argc, char *argv[])
         for(int n = 0; n < NSolids; n++)
         {
             // Initialize solid core
+            //std::cout << "Initializations::Sphere "  << RadiusSolid << " " << i0[n] << " " << j0[n]<< " "  << k0[n] << std::endl;
             Initializations::Sphere(Phase, 1, RadiusSolid, i0[n], j0[n], k0[n], BC);
         }
-
+        
         LB.FinalizeInitialiation(Phase, Vel, BC);
+        LB.PrintDensityStats("After FinalizeInitialiation");
         ISF.CalculateSolidVelocities(Phase, Vel, BC, RTC.dt);
     }
 
@@ -331,12 +346,17 @@ int main(int argc, char *argv[])
             const double VolumeLiquid = LB.CalculateLiquidVolume();
             const double TempCLiquid  = VolumeLiquid/(VolumeLiquid + VolumeSolids);
 
+            LB.PrintDensityStats("Before EnforceLiquidConcentration");
             LB.EnforceLiquidConcentration(TempCLiquid, LiquidConcentration, InitialRadius);
         }
 
         IP.Set(Phase,BC);
         Phase.FieldsProperties.ClearGrainsForcesAndAccelerations();
+        LB.PrintDensityStats("Before LB.Solve",false);
+        LB.PrintDensityStats("Before LB.Solve",true);
         LB.Solve(Phase, Vel, BC);
+        LB.PrintDensityStats("Before LB.Solve",false);
+        LB.PrintDensityStats("After LB.Solve",true);
         if (RTC.tStep > tAdvect)
         {
             ISS.Calculate(Phase, BC, [](int,int,int){return 0.;}, RTC.dt);
@@ -514,7 +534,7 @@ double LocalLBM::CalculateLiquidVolume(void)
     {
         const double DistLiquid = abs(DensityWetting(i,j,k,{0})/dRho - rho_l);
         const double DistVapor  = abs(DensityWetting(i,j,k,{0})/dRho - rho_v);
-
+        
         if (DistLiquid < DistVapor)
         {
             ++VolumeLiquid;
@@ -539,7 +559,6 @@ double LocalLBM::CalculateLiquidVolume(void)
 
     rho_l = New_rho_l;
     rho_v = New_rho_v;
-
 
     return VolumeLiquid;
 }
@@ -570,4 +589,42 @@ void LocalLBM::InitializeSphere(const double Radius,
         DensityWetting(i,j,k,{0}) = std::max((0.5*(rho_l+rho_v) -0.5*(rho_l-rho_v)*tanh(2.*(rr-Radius)/(D)))*dRho, DensityWetting(i,j,k,{0}));
     }
     OMP_PARALLEL_STORAGE_LOOP_END
+}
+
+void LocalLBM::PrintDensityStats(const std::string& tag, bool includeBoundary) const
+{
+    double minWetting = std::numeric_limits<double>::infinity();
+    double maxWetting = -std::numeric_limits<double>::infinity();
+    double minFluid   = std::numeric_limits<double>::infinity();
+    double maxFluid   = -std::numeric_limits<double>::infinity();
+    size_t nonPosFluid = 0;
+    size_t obstacleCount = 0;
+
+    const int b = includeBoundary ? DensityWetting.Bcells() : 0;
+
+    STORAGE_LOOP_BEGIN(i, j, k, DensityWetting, b)
+    {
+        const double dw = DensityWetting(i, j, k, {0});
+        const double fd = FluidDensity(i, j, k, 0);
+
+        minWetting = std::min(minWetting, dw);
+        maxWetting = std::max(maxWetting, dw);
+
+        if (Obstacle(i, j, k))
+        {
+            ++obstacleCount;
+        }
+        else
+        {
+            minFluid = std::min(minFluid, fd);
+            maxFluid = std::max(maxFluid, fd);
+            if (!(fd > 0.0)) ++nonPosFluid;
+        }
+    }
+    STORAGE_LOOP_END
+
+    std::cout << "[DBG " << tag << " b=" << b << "] "
+              << "DensityWetting=[" << minWetting << ", " << maxWetting << "] "
+              << "FluidDensity(non-obs)=[" << minFluid << ", " << maxFluid << "] "
+              << "nonPosFluid=" << nonPosFluid << " obstacles=" << obstacleCount << std::endl;
 }

@@ -1,6 +1,6 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Standard Open Phase Input File
-!!!All values in MKS (or properly scaled) units please!!!
+All values in MKS (or properly scaled) units please
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 @RunTimeControl
@@ -10,16 +10,16 @@ $SimTtl        Simulation Title                           : LiquidStateSintering
 $nSteps        Number of Time Steps                       : 100000
 $tRstrt        Restart output every (tSteps)              : 5000
 $FTime         Output Distance to Disk (in tSteps)        : 100
-$STime         Output Distance to Screen (in tSteps)      : 100
+$STime         Output Distance to Screen (in tSteps)      : 1
 $dt            Initial Time Step                          : 1
 
 $Restrt        Restart switch (Yes/No)                    : No
 $tStart        Restart at time step                       : 5000
 
-$nOMP          Number of OpenMP Threads                   : 10
+$nOMP          Number of OpenMP Threads                   : 1
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-@GridProperties
+@GridParameters
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 $Nx            System Size in X Direction                 : 150
@@ -93,10 +93,10 @@ $NU[0]         Kinematic viscosity [m^2/s]                : 1.0
 $dRho          Ratio of LBM density to MKS density        : 1.0
 
 $BENZI         Calculate Benzi force                      : Yes
-$GB[0][0]      Benzi force coupling constant              : -5.0
-$RHO0[0]       Reference density (Parameter for Benzi)    : 1.0
-$Wetting[0][0] Determines the contact angle               : 0.0
-$Wetting[0][1] Determines the contact angle               : 2.0
+$GB_0_0        Benzi force coupling constant              : -5.0
+$RHO0_0        Reference density (Parameter for Benzi)    : 1.0
+$Wetting_0_0   Determines the contact angle               : 0.0
+$Wetting_0_1   Determines the contact angle               : 2.0
 
 $BOUNCEBACK    Calculate bounce back force                : Yes
 $DRAG          Calculate drag force                       : No
@@ -119,10 +119,7 @@ $AE_0_1         Activation energy                         : 0.0
 $AE_1_1         Activation energy                         : 0.0
 
 $Eps_0_0        Interface anisotropy                      : 0.0
-$Eps_0_0        Interface anisotropy                      : 0.0
 $Eps_0_1        Interface anisotropy                      : 0.0
-$Eps_0_1        Interface anisotropy                      : 0.0
-$Eps_1_1        Interface anisotropy                      : 0.0
 $Eps_1_1        Interface anisotropy                      : 0.0
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
